@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-06T18:57:34.725228+00:00",
+  "generated_at": "2026-12-07T01:04:41.394730+00:00",
   "sources": {
     "ЕИС": {
       "ok": false,
@@ -7,7 +7,7 @@
     },
     "Google News": {
       "ok": true,
-      "found": 6
+      "found": 5
     },
     "ЭТП ГПБ": {
       "ok": false,
@@ -27,7 +27,7 @@
       "type": "PREDICTIVE",
       "product": "",
       "why": "свежее событие по складскому/логистическому объекту · объект ещё в стадии строительства/развития · ≤ 14 дней",
-      "age_days": 2.3
+      "age_days": 2.5
     },
     {
       "source": "google_news",
@@ -41,7 +41,7 @@
       "type": "PREDICTIVE",
       "product": "",
       "why": "свежее событие по складскому/логистическому объекту · объект ещё в стадии строительства/развития",
-      "age_days": 117.5
+      "age_days": 117.8
     },
     {
       "source": "google_news",
@@ -55,7 +55,7 @@
       "type": "PREDICTIVE",
       "product": "",
       "why": "свежее событие по складскому/логистическому объекту · объект ещё в стадии строительства/развития",
-      "age_days": 117.5
+      "age_days": 117.8
     },
     {
       "source": "google_news",
@@ -69,21 +69,7 @@
       "type": "PREDICTIVE",
       "product": "",
       "why": "свежее событие по складскому/логистическому объекту · объект ещё в стадии строительства/развития",
-      "age_days": 117.5
-    },
-    {
-      "source": "google_news",
-      "url": "https://news.google.com/rss/articles/CBMiswFBVV95cUxNQ3plYmlUY09WWk9WbG1wazh3WjNTZnVxaXdMb3o3SXl1d3c1dVBCUW5KMzhfMHRPLTdaTWpyZU9aVm9qTW9LN29uUFlaOHlpdFRPQnl4M0FRY0JKRmpvTk5YSU1OaWhyNHBsVDctcExzd3lHbUVWWVBCN3dNVWR0eVR0YUdKX3FSeVZ0cWhSZ09tckkyMjdSZkxfTllWRGtoMjlaRXhzU1d2ajBhZVo5Y3NIdw?oc=5",
-      "title": "Минстрой выдал разрешение на строительство склада Wildberries в Новинках - Новости Нижнего Новгорода сегодня — В городе N",
-      "published": "2026-08-11T07:00:00+00:00",
-      "region": "Россия",
-      "summary": "Минстрой выдал разрешение на строительство склада Wildberries в Новинках Новости Нижнего Новгорода сегодня — В городе N",
-      "score": 70,
-      "status": "HIGH",
-      "type": "PREDICTIVE",
-      "product": "",
-      "why": "свежее событие по складскому/логистическому объекту · объект ещё в стадии строительства/развития",
-      "age_days": 117.5
+      "age_days": 117.8
     }
   ]
 }
