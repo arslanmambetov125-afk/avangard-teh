@@ -1,33 +1,18 @@
 {
-  "generated_at": "2026-12-10T08:00:51.244577+00:00",
+  "generated_at": "2026-12-11T01:26:28.619296+00:00",
   "sources": {
     "ЕИС": {
       "ok": false,
       "error": "<urlopen error timed out>"
     },
     "Google News": {
-      "ok": true,
-      "found": 1
+      "ok": false,
+      "error": "HTTP Error 429: Too Many Requests"
     },
     "ЭТП ГПБ": {
       "ok": false,
       "error": "<urlopen error timed out>"
     }
   },
-  "leads": [
-    {
-      "source": "google_news",
-      "url": "https://news.google.com/rss/articles/CBMi2AFBVV95cUxORDBTV3lHNHUwMEdpbzFFT2NORE14WmRvZFFoYkJhamdFOF9BdzZFdnFleFFrZzZtVzFPRjg1aG5QVWpXOTBya2ZOd0NfRFFXN014a21obEV0YXRUZjNlTDZRcHROa3FhcE93TFVvR0tNd1BKekRFUXdXR2c1M19kQWRnT21YYXVqRGFqeHlkeEdnX2hmWV9JUFdQUUpMMHFDZ05WQ3QyTHkyZzRqclVxNHRZRUlHb0RjZml4d01SWFZ3em82UW52SzIwa1lqUEFFVEE3NW9VbFY?oc=5",
-      "title": "На Большом Сампсониевском проспекте построят деловой центр в облике утраченного склада 1913 года - prospect.com.ru",
-      "published": "2026-12-04T12:11:02+00:00",
-      "region": "Россия",
-      "summary": "На Большом Сампсониевском проспекте построят деловой центр в облике утраченного склада 1913 года prospect.com.ru",
-      "score": 78,
-      "status": "HIGH",
-      "type": "PREDICTIVE",
-      "product": "",
-      "why": "свежее событие по складскому/логистическому объекту · объект ещё в стадии строительства/развития · ≤ 14 дней",
-      "age_days": 5.8
-    }
-  ]
+  "leads": []
 }
