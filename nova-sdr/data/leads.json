@@ -1,18 +1,47 @@
 {
-  "generated_at": "2026-12-11T01:26:28.619296+00:00",
+  "generated_at": "2026-12-11T16:57:39.367449+00:00",
   "sources": {
     "ЕИС": {
       "ok": false,
       "error": "<urlopen error timed out>"
     },
     "Google News": {
-      "ok": false,
-      "error": "HTTP Error 429: Too Many Requests"
+      "ok": true,
+      "found": 2
     },
     "ЭТП ГПБ": {
       "ok": false,
       "error": "<urlopen error timed out>"
     }
   },
-  "leads": []
+  "leads": [
+    {
+      "source": "google_news",
+      "url": "https://news.google.com/rss/articles/CBMi2AFBVV95cUxORDBTV3lHNHUwMEdpbzFFT2NORE14WmRvZFFoYkJhamdFOF9BdzZFdnFleFFrZzZtVzFPRjg1aG5QVWpXOTBya2ZOd0NfRFFXN014a21obEV0YXRUZjNlTDZRcHROa3FhcE93TFVvR0tNd1BKekRFUXdXR2c1M19kQWRnT21YYXVqRGFqeHlkeEdnX2hmWV9JUFdQUUpMMHFDZ05WQ3QyTHkyZzRqclVxNHRZRUlHb0RjZml4d01SWFZ3em82UW52SzIwa1lqUEFFVEE3NW9VbFY?oc=5",
+      "title": "На Большом Сампсониевском проспекте построят деловой центр в облике утраченного склада 1913 года - prospect.com.ru",
+      "published": "2026-12-04T12:11:02+00:00",
+      "region": "Россия",
+      "summary": "На Большом Сампсониевском проспекте построят деловой центр в облике утраченного склада 1913 года prospect.com.ru",
+      "score": 78,
+      "status": "HIGH",
+      "type": "PREDICTIVE",
+      "product": "",
+      "why": "свежее событие по складскому/логистическому объекту · объект ещё в стадии строительства/развития · ≤ 14 дней",
+      "age_days": 7.2
+    },
+    {
+      "source": "google_news",
+      "url": "https://news.google.com/rss/articles/CBMisAFBVV95cUxQaFpLby14N0c1dGNSWlNOWmdUWGxNRzJqVXNET2JiN1VkZVVXXzZtaE1JdVJ3ekN6SndvNmREX0I4YlJCWUF5dW03ZFo2REVyYlRuYlhNdGI4cGdDMmM5UWJ2UnJNX0swc1k1ZDd4VEVIdlpVcXBVS1pUczJGVmdvNmgwNkdMM2daUURzdTZmcUlDMWdNa0llS09XMWppc1FDbV9pdEkxdndDLVVZZTlRNw?oc=5",
+      "title": "Под Тюменью началось строительство склада для ритейлера из Москвы - nashgorod.ru",
+      "published": "2026-11-26T08:00:00+00:00",
+      "region": "Россия",
+      "summary": "Под Тюменью началось строительство склада для ритейлера из Москвы nashgorod.ru",
+      "score": 74,
+      "status": "HIGH",
+      "type": "PREDICTIVE",
+      "product": "",
+      "why": "свежее событие по складскому/логистическому объекту · объект ещё в стадии строительства/развития",
+      "age_days": 15.4
+    }
+  ]
 }
