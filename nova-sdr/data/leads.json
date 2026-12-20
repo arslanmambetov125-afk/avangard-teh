@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-20T18:40:05.132332+00:00",
+  "generated_at": "2026-12-20T21:56:51.897136+00:00",
   "sources": {
     "ЕИС": {
       "ok": false,
@@ -11,7 +11,7 @@
     },
     "ЭТП ГПБ": {
       "ok": false,
-      "error": "HTTP Error 445: "
+      "error": "<urlopen error timed out>"
     }
   },
   "leads": []
