@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-22T18:03:57.657735+00:00",
+  "generated_at": "2026-12-22T22:57:58.867189+00:00",
   "sources": {
     "ЕИС": {
       "ok": false,
@@ -11,7 +11,7 @@
     },
     "ЭТП ГПБ": {
       "ok": false,
-      "error": "<urlopen error _ssl.c:1063: The handshake operation timed out>"
+      "error": "<urlopen error timed out>"
     }
   },
   "leads": [
@@ -27,7 +27,7 @@
       "type": "PREDICTIVE",
       "product": "",
       "why": "свежее событие по складскому/логистическому объекту · объект ещё в стадии строительства/развития",
-      "age_days": 26.4
+      "age_days": 26.6
     }
   ]
 }
