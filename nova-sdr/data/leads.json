@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-23T10:11:52.061659+00:00",
+  "generated_at": "2026-12-23T17:20:29.230515+00:00",
   "sources": {
     "ЕИС": {
       "ok": false,
@@ -7,7 +7,7 @@
     },
     "Google News": {
       "ok": true,
-      "found": 2
+      "found": 1
     },
     "ЭТП ГПБ": {
       "ok": false,
@@ -15,20 +15,6 @@
     }
   },
   "leads": [
-    {
-      "source": "google_news",
-      "url": "https://news.google.com/rss/articles/CBMisAFBVV95cUxQaFpLby14N0c1dGNSWlNOWmdUWGxNRzJqVXNET2JiN1VkZVVXXzZtaE1JdVJ3ekN6SndvNmREX0I4YlJCWUF5dW03ZFo2REVyYlRuYlhNdGI4cGdDMmM5UWJ2UnJNX0swc1k1ZDd4VEVIdlpVcXBVS1pUczJGVmdvNmgwNkdMM2daUURzdTZmcUlDMWdNa0llS09XMWppc1FDbV9pdEkxdndDLVVZZTlRNw?oc=5",
-      "title": "Под Тюменью началось строительство склада для ритейлера из Москвы - nashgorod.ru",
-      "published": "2026-11-26T08:00:00+00:00",
-      "region": "Россия",
-      "summary": "Под Тюменью началось строительство склада для ритейлера из Москвы nashgorod.ru",
-      "score": 74,
-      "status": "HIGH",
-      "type": "PREDICTIVE",
-      "product": "",
-      "why": "свежее событие по складскому/логистическому объекту · объект ещё в стадии строительства/развития",
-      "age_days": 27.1
-    },
     {
       "source": "google_news",
       "url": "https://news.google.com/rss/articles/CBMivAFBVV95cUxNaF81Qm9LSHRmTy1nN01TZmhFRG1MYTZ1TTBZXzhzSW9pU0xiOUh3VnpEYTRKLVVlVU15amJXUERsNnNSYXczM0NwOUROd2dXdk9NMElMQWlHU3E0WTN6MVhKTWU2TFZwOGNFd3VoZjF1T282dkpfdF9wQ3NVLXl2MmV3T08zNHlvcDVkaDBUa2U1S05xaF9BVE9PeWF2eExsSlFRbjhCdm5WMDFYejJ5S0RobjNHTDc2UFk0Rg?oc=5",
@@ -41,7 +27,7 @@
       "type": "PREDICTIVE",
       "product": "",
       "why": "свежее событие по складскому/логистическому объекту · объект ещё в стадии строительства/развития",
-      "age_days": 104.1
+      "age_days": 104.4
     }
   ]
 }
