@@ -1,18 +1,33 @@
 {
-  "generated_at": "2026-12-23T22:00:24.823213+00:00",
+  "generated_at": "2026-12-24T02:24:01.807121+00:00",
   "sources": {
     "ЕИС": {
       "ok": false,
       "error": "<urlopen error timed out>"
     },
     "Google News": {
-      "ok": false,
-      "error": "HTTP Error 429: Too Many Requests"
+      "ok": true,
+      "found": 1
     },
     "ЭТП ГПБ": {
       "ok": false,
-      "error": "<urlopen error timed out>"
+      "error": "HTTP Error 445: "
     }
   },
-  "leads": []
+  "leads": [
+    {
+      "source": "google_news",
+      "url": "https://news.google.com/rss/articles/CBMivAFBVV95cUxNaF81Qm9LSHRmTy1nN01TZmhFRG1MYTZ1TTBZXzhzSW9pU0xiOUh3VnpEYTRKLVVlVU15amJXUERsNnNSYXczM0NwOUROd2dXdk9NMElMQWlHU3E0WTN6MVhKTWU2TFZwOGNFd3VoZjF1T282dkpfdF9wQ3NVLXl2MmV3T08zNHlvcDVkaDBUa2U1S05xaF9BVE9PeWF2eExsSlFRbjhCdm5WMDFYejJ5S0RobjNHTDc2UFk0Rg?oc=5",
+      "title": "«Осиновая роща» получила разрешение на строительство склада на 30,6 тыс. кв. м в Парголово - Агентство Бизнес Новостей",
+      "published": "2026-09-10T07:00:00+00:00",
+      "region": "Россия",
+      "summary": "«Осиновая роща» получила разрешение на строительство склада на 30,6 тыс. кв. м в Парголово Агентство Бизнес Новостей",
+      "score": 70,
+      "status": "HIGH",
+      "type": "PREDICTIVE",
+      "product": "",
+      "why": "свежее событие по складскому/логистическому объекту · объект ещё в стадии строительства/развития",
+      "age_days": 104.8
+    }
+  ]
 }
