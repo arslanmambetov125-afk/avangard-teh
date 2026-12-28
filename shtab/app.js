@@ -13,7 +13,7 @@ const state = {
   taskProject: "all", activitySource: "all", selectedProjectId: null, projectTab: "overview", lastLoadedAt: null,
   refreshTimer: null, confirmHandler: null, workspace: null, profile: null, preferences: null, notifications: null,
   projects: [], dashboard: [], tasks: [], inbox: [], waiting: [], goals: [], keyResults: [], finance: [], budgets: [],
-  entities: [], refs: [], syncs: [], connections: [], agents: [], agentRuns: [], approvals: [], activities: [], dailyPlans: [], reviews: [],
+  entities: [], refs: [], syncs: [], connections: [], agents: [], agentRuns: [], osRuns: [], osDraft: { agent: '', project: '', task: '' }, osRequestId: null, osSubmitting: false, approvals: [], activities: [], dailyPlans: [], reviews: [],
 };
 
 const workspaceId = () => state.workspace?.id;
@@ -112,6 +112,7 @@ async function loadData({ silent = false } = {}) {
     sb.from("integration_connections").select("*").order("provider"),
     sb.from("agent_profiles").select("*").order("created_at", { ascending: false }),
     sb.from("agent_runs").select("*").order("created_at", { ascending: false }).limit(200),
+    sb.from("agent_runs").select("id,agent_id,project_id,task,status,started_at,finished_at,result_summary,error_message,requires_approval,created_at,metadata").contains("metadata", {system: "arslan_os_v1"}).order("created_at",{ascending:false}).limit(200),
     sb.from("agent_approvals").select("*").order("created_at", { ascending: false }).limit(100),
     sb.from("activity_events").select("*").order("created_at", { ascending: false }).limit(200),
     sb.from("daily_plans").select("*").order("plan_date", { ascending: false }).limit(30),
@@ -129,13 +130,13 @@ async function loadData({ silent = false } = {}) {
   }
 
   const [workspace, profile, preferences, notifications, dashboard, projects, tasks, inbox, waiting, goals, keyResults,
-    finance, budgets, entities, refs, syncs, connections, agents, agentRuns, approvals, activities, dailyPlans, reviews] = results;
+    finance, budgets, entities, refs, syncs, connections, agents, agentRuns, osRuns, approvals, activities, dailyPlans, reviews] = results;
   Object.assign(state, {
     workspace: workspace.data, profile: profile.data, preferences: preferences.data, notifications: notifications.data,
     dashboard: dashboard.data || [], projects: projects.data || [], tasks: tasks.data || [], inbox: inbox.data || [],
     waiting: waiting.data || [], goals: goals.data || [], keyResults: keyResults.data || [], finance: finance.data || [],
     budgets: budgets.data || [], entities: entities.data || [], refs: refs.data || [], syncs: syncs.data || [],
-    connections: connections.data || [], agents: agents.data || [], agentRuns: agentRuns.data || [], approvals: approvals.data || [],
+    connections: connections.data || [], agents: agents.data || [], agentRuns: agentRuns.data || [], osRuns: osRuns.data || [], approvals: approvals.data || [],
     activities: activities.data || [], dailyPlans: dailyPlans.data || [], reviews: reviews.data || [], loading: false,
     error: null, lastLoadedAt: new Date().toISOString(),
   });
@@ -415,7 +416,38 @@ async function handleAction(button) {
   }
 }
 
+async function enqueueArslanOs(form) {
+  if (state.osSubmitting) return;
+  const data = new FormData(form);
+  const draft = {agent: String(data.get("agent") || ""), project: String(data.get("project") || ""), task: String(data.get("task") || "").trim()};
+  if (!draft.agent || draft.task.length < 3 || draft.task.length > 4000) return showToast("Укажите роль и конкретную задачу", "От 3 до 4000 символов.", "error");
+  if (JSON.stringify(draft) !== JSON.stringify(state.osDraft) || !state.osRequestId) state.osRequestId = crypto.randomUUID();
+  state.osDraft = draft;
+  state.osSubmitting = true;
+  render();
+  try {
+    const { data: runId, error } = await sb.rpc("arslan_os_enqueue_v1", {p_agent_id: draft.agent, p_task: draft.task, p_request_id: state.osRequestId, p_project_id: draft.project || null});
+    if (error || !runId) throw new Error(error?.message || "Ответ от базы не подтверждён");
+    state.osDraft = {agent: draft.agent, project: draft.project, task: ""};
+    state.osRequestId = null;
+    showToast("Задача принята", "В очереди. Результат появится после работы диспетчера.");
+    await loadData({silent: true});
+  } catch (e) {
+    showToast("Не подтверждена постановка", "Повтор с тем же текстом не создаст дубль: " + e.message, "error");
+  } finally { state.osSubmitting = false; render(); }
+}
+
 function bindViewEvents() {
+  const osForm = $("view").querySelector("form[data-arslan-os]");
+  if (osForm) {
+    osForm.addEventListener("input", () => {
+      const fd = new FormData(osForm);
+      const next = {agent:String(fd.get("agent")||""), project:String(fd.get("project")||""), task:String(fd.get("task")||"").trim()};
+      if (JSON.stringify(next)!==JSON.stringify(state.osDraft)) state.osRequestId = null;
+      state.osDraft=next;
+    });
+    osForm.addEventListener("submit", (event) => { event.preventDefault(); enqueueArslanOs(osForm); });
+  }
   $("view").querySelectorAll("[data-view]").forEach((button) => button.addEventListener("click", () => setView(button.dataset.view)));
   $("view").querySelectorAll("[data-open-project]").forEach((button) => button.addEventListener("click", () => { state.selectedProjectId = button.dataset.openProject; state.projectTab = "overview"; setView("project"); }));
   $("view").querySelectorAll("[data-project-tab]").forEach((button) => button.addEventListener("click", () => { state.projectTab = button.dataset.projectTab; render(); }));
