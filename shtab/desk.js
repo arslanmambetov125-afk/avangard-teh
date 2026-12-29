@@ -44,6 +44,55 @@ function pipelineMarkup(p) {
   </section>`;
 }
 
+const rows = list => Array.isArray(list) ? list.filter(x => x && typeof x === "object" && !Array.isArray(x)) : [];
+const plain = x => typeof x === "string" ? x.trim() : "";
+const materialKey = c => JSON.stringify([plain(c.channel), plain(c.name), plain(c.url)]);
+
+function teamMarkup(t, opened) {
+  if (!t || typeof t !== "object" || Array.isArray(t)) return "";
+  const agents = rows(t.agents);
+  const campaigns = rows(t.campaigns);
+  const valid = n => Number.isSafeInteger(n) && n >= 0;
+  const count = n => valid(n) ? number(n) : "—";
+  const label = x => esc(plain(x) || "—");
+  const progress = valid(t.sent) && valid(t.goal) && t.goal > 0;
+  const sources = [
+    ["По расписанию", t.scheduled], ["По запросу", t.manual],
+    ["Без привязки", t.unknown], ["Кандидаты на проверку", t.pending]
+  ];
+  return `<section class="desk-team" aria-label="Работа агентов">
+    <div class="desk-list"><h3>Работа агентов</h3><span>${label(t.day)} · Уфа</span>
+      <span>Последнее письмо · ${time(plain(t.last_mail))}</span></div>
+    <div class="desk-outreach">
+      <div class="desk-target">
+        <div><span>Отправлено писем</span><span>До плана <b>${count(t.gap)}</b></span></div>
+        <strong>${count(t.sent)} <small>из ${count(t.goal)}</small></strong>
+        ${progress ? `<progress aria-label="Выполнение плана по письмам" max="${t.goal}" value="${Math.min(t.goal,t.sent)}"></progress>` : ""}
+      </div>
+      <dl>${sources.map(([name, value]) => `<div><dt>${name}</dt><dd>${count(value)}</dd></div>`).join("")}</dl>
+    </div>
+    ${agents.length ? `<table class="desk-activity" aria-label="Последние результаты агентов">
+      <thead><tr><th scope="col">Агент и время по Уфе</th><th scope="col">Результат</th><th scope="col">Следующий шаг</th></tr></thead>
+      <tbody>${agents.map(a => `<tr>
+        <th scope="row">${label(a.name)}<span>${time(plain(a.at))}</span></th>
+        <td><span>Результат</span>${label(a.result)}</td>
+        <td><span>Следующий шаг</span>${label(a.next)}</td>
+      </tr>`).join("")}</tbody>
+    </table>` : '<p class="desk-meta">Результатов по агентам пока нет.</p>'}
+    ${campaigns.length ? `<div class="desk-materials">
+      <h4>Маркетинг · ${campaigns.length}</h4>
+      ${campaigns.map((c,i) => {
+        const link = externalLink(plain(c.url));
+        return `<details data-material="${i}" ${opened.has(materialKey(c)) ? "open" : ""}>
+          <summary><b>${label(c.name)}</b><span>${label(c.channel)} · ${label(c.state)}</span></summary>
+          <p>${label(c.body)}</p>
+          ${link ? `<div>Ссылка для публикации · ${link}</div>` : ""}
+        </details>`;
+      }).join("")}
+    </div>` : ""}
+  </section>`;
+}
+
 function markup(entry) {
   const d = entry.data;
   const head = `<div class="desk-top"><h3>Сегодня</h3><span>${d ? esc(time(d.as_of)) + " · Уфа" : "Уфа"}</span>
@@ -78,6 +127,7 @@ function markup(entry) {
     <div class="desk-run"><b class="desk-${d.status}">${labels.get(d.status)}</b>
       <span>${esc(d.source)} · ${time(d.last_run)}</span><span>За запуск · проверено ${number(d.scanned)} · добавлено ${number(d.added)}</span></div>
     ${d.alerts.map(x => `<div class="desk-warn">${esc(x)}</div>`).join("")}
+    ${teamMarkup(d.team, entry.openMaterials)}
     ${pipelineMarkup(d.pipeline)}
     <div class="desk-list"><h3>На проверку · ${cards.length}</h3>
       <span>Назначение меняет только ответственного за разбор. Сообщения не отправляются.</span></div>
@@ -97,6 +147,13 @@ export function createDesk(sb) {
       if (node.dataset.more === entry.key) entry.showMore = node.open;
     });
     host.innerHTML = markup(entry);
+    const campaigns = rows(entry.data?.team?.campaigns);
+    host.querySelectorAll("details[data-material]").forEach(node => {
+      const key = materialKey(campaigns[node.dataset.material]);
+      node.ontoggle = () => {
+        if (node.isConnected) node.open ? entry.openMaterials.add(key) : entry.openMaterials.delete(key);
+      };
+    });
     host.querySelectorAll("details[data-more]").forEach(node => {
       node.ontoggle = () => { if (node.isConnected) entry.showMore = node.open; };
     });
@@ -174,7 +231,7 @@ export function createDesk(sb) {
       active = null;
       return;
     }
-    if (!cache.has(key)) cache.set(key, {key, expanded:new Set(), note:""});
+    if (!cache.has(key)) cache.set(key, {key, expanded:new Set(), openMaterials:new Set(), note:""});
     const changed = active !== cache.get(key);
     active = cache.get(key);
     paint(active);

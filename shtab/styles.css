@@ -3574,3 +3574,77 @@ body.theme-light .desk[data-desk="avangard"] { --desk-ink: #096f67; }
 @container (min-width: 721px) {
   .desk-week .desk-week-6 { grid-template-columns: repeat(6,minmax(0,1fr)); }
 }
+
+/* Daily work and marketing materials, scoped to each business. */
+.desk-team { border-top: 1px solid var(--line); margin-top: 15px; }
+.desk-team .desk-list span:last-child { margin-left: auto; }
+.desk-outreach {
+  display: grid;
+  grid-template-columns: minmax(0,1.8fr) minmax(0,4fr);
+  gap: 12px 20px;
+  align-items: center;
+  border-radius: 12px;
+  background: var(--panel-soft);
+  padding: 14px 16px;
+}
+.desk-outreach, .desk-activity thead, .desk-activity span, .desk-materials summary span, .desk-materials details div {
+  color: var(--muted-strong);
+  font-size: 12px;
+}
+.desk-target > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 3px 8px; }
+.desk-target b, .desk-outreach dd { color: var(--text); }
+.desk-target strong { display: block; color: var(--desk-ink); font-size: 24px; line-height: 1.4; }
+.desk-target small { color: var(--muted-strong); font-size: 14px; font-weight: 600; }
+.desk-target progress {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  height: 6px;
+  border: 0;
+  border-radius: 6px;
+  overflow: hidden;
+  appearance: none;
+  background: var(--line-strong);
+  accent-color: var(--desk-ink);
+}
+.desk-target progress::-webkit-progress-bar { background: transparent; }
+.desk-target progress::-webkit-progress-value { background: var(--desk-ink); border-radius: 6px; }
+.desk-target progress::-moz-progress-bar { background: var(--desk-ink); border-radius: 6px; }
+.desk-outreach dl { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 10px 0; margin: 0; }
+.desk-outreach dl div { display: flex; flex-direction: column; justify-content: space-between; gap: 3px; border-left: 1px solid var(--line-strong); padding-left: 13px; padding-right: 5px; }
+.desk-outreach dd { margin: 0; font-size: 19px; font-weight: 700; }
+.desk-activity { width: 100%; table-layout: fixed; border-collapse: collapse; margin-top: 5px; text-align: left; }
+.desk-activity tr { border-bottom: 1px solid var(--line); }
+.desk-activity :is(th,td) { text-align: left; vertical-align: top; padding: 10px 16px 10px 0; }
+.desk-activity :is(th,td):last-child { padding-right: 0; }
+.desk-activity th:first-child { width: 25%; }
+.desk-activity th[scope="row"] { color: var(--desk-ink); }
+.desk-activity span { font-weight: 500; display: block; }
+.desk-activity td span { display: none; }
+.desk-materials h4 { font-size: 14px; margin: 15px 0 7px; }
+.desk-materials details { border-radius: 10px; background: var(--panel-soft); padding: 0 13px; margin-top: 6px; }
+.desk-materials summary { cursor: pointer; display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 3px 14px; padding: 12px 0; }
+.desk-materials summary::-webkit-details-marker { display: none; }
+.desk-materials summary::after { content: "+"; font-size: 16px; }
+.desk-materials details[open] summary::after { content: "−"; }
+.desk-materials p { white-space: pre-wrap; max-width: 80ch; margin: 0; padding: 0 0 13px; line-height: 1.6; }
+.desk-materials details div { padding-bottom: 13px; }
+.desk-materials a { font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+@container (max-width: 890px) {
+  .desk-outreach { grid-template-columns: minmax(0,1fr); }
+  .desk-outreach dl div:first-child { padding-left: 0; border-left: 0; }
+}
+@container (max-width: 660px) {
+  .desk-team .desk-list span:last-child { width: 100%; }
+  .desk-outreach dl { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .desk-outreach dl div:nth-child(odd) { padding-left: 0; border-left: 0; }
+  .desk-activity, .desk-activity tbody { display: block; }
+  .desk-activity thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+  .desk-activity tr { display: grid; gap: 6px; padding: 12px 0; }
+  .desk-activity :is(th,td) { padding: 0; }
+  .desk-activity th:first-child { width: 100%; display: flex; flex-wrap: wrap; gap: 3px 10px; justify-content: space-between; }
+  .desk-activity td span { display: block; }
+  .desk-materials summary { grid-template-columns: minmax(0,1fr) auto; gap: 3px 10px; }
+  .desk-materials summary span { grid-row: 2; }
+  .desk-materials summary::after { grid-area: 1 / 2 / 3 / 3; }
+}
