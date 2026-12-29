@@ -3,6 +3,7 @@ import { esc, safeUrl, fmtDate, fmtDateOnly, fmtMoney, relativeTime, statusLabel
 export const viewMeta = {
   overview: ["Сегодня", "Операционный центр"], projects: ["Проекты", "Портфель бизнеса"], project: ["Проект", "Портфель бизнеса"],
   tasks: ["Задачи", "Центр выполнения"], inbox: ["Входящие", "Разобрать и назначить"], waiting: ["Жду", "Контроль обязательств"],
+  avelnaro: ["AVELNARO OS", "Агентство · отдельный контур"], avangard: ["Авангард OS", "Спецтехника · отдельный контур"],
   sales: ["Продажи", "Клиенты и воронка"], finance: ["Деньги", "План и факт"], goals: ["Цели и идеи", "Направление движения"],
   agents: ["AI-агенты", "Оркестрация"], integrations: ["Интеграции", "Состояние системы"], activity: ["Журнал действий", "История операций"],
   reviews: ["Weekly review", "Еженедельный разбор"], settings: ["Настройки", "Рабочее пространство"],
@@ -166,15 +167,16 @@ function agentCard(item) {
   return `<article class="agent-card"><header><span class="agent-avatar">✦</span>${badge(item.status)}</header><button class="project-card-title" data-edit="agent" data-id="${item.id}"><h3>${esc(item.name)}</h3><span>${esc(item.role)}</span></button><div class="agent-stats"><span><b>${runs.length}</b><small>запусков</small></span><span><b>${fmtMoney(runs.reduce((sum, run) => sum + Number(run.cost || 0), 0), item.currency)}</b><small>стоимость</small></span><span><b>L${item.autonomy_level}</b><small>автономность</small></span></div><footer><small>${last ? `${statusLabel(last.status)} · ${relativeTime(last.created_at)}` : "Запусков ещё не было"}</small></footer></article>`;
 }
 
-function arslanOsPanel() {
+function arslanOsPanel(fixedProject=null) {
   const agents = s.agents.filter(a => a.public_config?.system === "arslan_os_v1" && a.status !== "disabled");
-  const runs = s.osRuns || [];
-  const draft = s.osDraft || {};
+  const allRuns = s.osRuns || [];
+  const runs = fixedProject ? allRuns.filter(r=>r.project_id===fixedProject) : allRuns;
+  const draft = fixedProject && s.osDraft?.project!==fixedProject ? {project:fixedProject} : s.osDraft || {};
   const active = runs.filter(r=>r.status==="working").length;
   const waiting = runs.filter(r=>r.status==="waiting").length;
   const done = runs.filter(r=>r.status==="completed" && !r.metadata?.dry_run && r.metadata?.source!=="system_test").length;
   const needs = runs.filter(r=>["approval","error"].includes(r.status)).length;
-  const proof = runs.find(r=>r.status==="completed" && r.metadata?.request_id==="arslan-os-dispatch-proof-20261229");
+  const proof = allRuns.find(r=>r.status==="completed" && r.metadata?.request_id==="arslan-os-dispatch-proof-20261229");
   const selectRole = draft.agent || agents[0]?.id || "";
   const disabled = s.osSubmitting || !agents.length;
   return `<section class="content-card section-block" aria-label="ARSLAN OS">
@@ -185,7 +187,7 @@ function arslanOsPanel() {
     <form class="settings-card" data-arslan-os>
       <h3>Поручение специалисту</h3>
       <div class="form-grid"><label class="field-label"><span>Роль</span><select class="field" name="agent" required ${disabled?"disabled":""}>${agents.map(a=>`<option value="${esc(a.id)}" ${a.id===selectRole?"selected":""}>${esc(a.name)}</option>`).join("")}</select></label>
-      <label class="field-label"><span>Проект</span><select class="field" name="project" ${disabled?"disabled":""}><option value="">Общая задача</option>${s.projects.map(p=>`<option value="${esc(p.id)}" ${p.id===draft.project?"selected":""}>${esc(p.name)}</option>`).join("")}</select></label></div>
+      ${fixedProject?`<input type="hidden" name="project" value="${esc(fixedProject)}"><div class="field-label"><span>Проект</span><b>${esc(projectName(fixedProject))}</b></div>`:`<label class="field-label"><span>Проект</span><select class="field" name="project" ${disabled?"disabled":""}><option value="">Общая задача</option>${s.projects.map(p=>`<option value="${esc(p.id)}" ${p.id===draft.project?"selected":""}>${esc(p.name)}</option>`).join("")}</select></label>`}</div>
       <label class="field-label"><span>Что сделать и как проверить результат</span><textarea class="field" rows="4" name="task" minlength="3" maxlength="4000" required placeholder="Например: проверить форму заявки на сайте и приложить результат теста" ${disabled?"disabled":""}>${esc(draft.task||"")}</textarea></label>
       <button class="button button-primary" type="submit" ${disabled?"disabled":""}>${s.osSubmitting?"Проверяем постановку…":"Поставить в очередь"}</button>
     </form>
@@ -236,7 +238,43 @@ function settings() {
   <article class="settings-card"><h3>Production-среда</h3><p>Инфраструктура приложения.</p><div class="settings-row"><span><b>Vercel</b><small>shtab-2-ten.vercel.app</small></span>${badge("connected", "Production")}</div><div class="settings-row"><span><b>Supabase</b><small>vnpkczboxrhscplxivvx</small></span>${badge("connected", "Online")}</div><div class="settings-row"><span><b>Обновлено</b><small>${esc(fmtDate(s.lastLoadedAt, true))}</small></span><button class="button button-ghost button-small" data-action="refresh">Обновить</button></div></article></section>`;
 }
 
-const renderers = { overview, projects, project: projectView, tasks, inbox, waiting, sales, finance, goals, agents, integrations, activity, reviews, settings };
+
+function businessView(key) {
+  const ag=key==="avelnaro", title=ag?"AVELNARO OS":"Авангард OS";
+  const p=s.projects.find(p=>p.slug===key), d=s.businessSnapshots?.[key], err=s.businessErrors?.[key], busy=s.businessLoading?.[key];
+  const head=pageHead(ag?"Агентство":"Спецтехника",title,ag?"Маркетинг, продажи, разработка и клиентские проекты.":"Покупка, замена, обслуживание и аренда техники. Без тендеров.",'<button class="button button-ghost" data-action="refresh-business">Обновить</button>');
+  const nav='<div class="filter-bar"><button class="button '+(ag?'button-primary':'button-ghost')+'" data-view="avelnaro">AVELNARO</button><button class="button '+(!ag?'button-primary':'button-ghost')+'" data-view="avangard">Авангард</button><button class="button button-ghost" data-view="agents">Общий диспетчер</button></div>';
+  if(!p) return head+nav+empty("Проект отсутствует в вашем рабочем пространстве.");
+  const dp=x=>x ? fmtDate(x,true):"Нет подтверждения";
+  const n=x=>x==null?"—":String(x);
+  const old=(x,min)=>!x || Date.now()-new Date(x).getTime()>min*60000;
+  const line=(label,at,detail,stale)=>'<div class="settings-row"><span><b>'+esc(label)+'</b><small>'+esc(dp(at))+' · '+esc(detail)+'</small></span>'+badge(stale?'error':'success',stale?'Проверить': 'Запись актуальна')+'</div>';
+  const w=d?.week||{},g=d?.goal||{}, q=d?.queue||{}, c=d?.collector||{}, t=d?.tasks||{}, sig=d?.signals||{}, crm=d?.crm||{};
+  let metrics="", health="", funnel="", bottleneck="";
+  if(d&&ag) {
+    metrics=metric(n(g.email_sent)+" / "+n(g.email_goal),"Первые email · сегодня","Подтверждённые по журналу отправок")+metric(n(g.tg_sent)+" / "+n(g.tg_goal),"Telegram · сегодня","Факт, не черновики")+metric(n(q.ready),"К действиям по очереди","Не отдельное разрешение")+metric(n(w.dialogs),"Диалоги · 7 дней","По доказательствам отправок")+metric(n(w.proposals),"КП · 7 дней","Подтверждённые в журнале")+metric(n(w.paid),"Записи с оплатой · 7 дней","Не сумма выручки");
+    health=line("Серверный сбор NOVA",c.at,"Статус: "+n(c.status)+"; новых: "+n(c.new),old(c.at,30)||c.status!=="ok")+line("Координатор продаж",d.pulse?.last_sender,"Последняя запись в журнале",old(d.pulse?.last_sender,120))+line("Исследование компаний",d.research?.at,"Разобрано: "+n(d.research?.analyzed),old(d.research?.at,240))+line("Последнее письмо с ID",w.last_email,"Окно 7 дней; ID не означает доставку",old(w.last_email,1440))+line("Последний Telegram с ID",w.last_tg,"Окно 7 дней",old(w.last_tg,1440));
+    bottleneck=q.ready===0?"Готовая очередь пуста. Не увеличивать массовый поиск: проверить реальные новые запросы и маршруты связи в действующем координаторе.":"Есть кандидаты для штатной проверки и обработки. Сохранять единый отправитель.";
+    funnel="В очереди "+n(q.total)+" · проверка источника/объёма "+n(q.verify)+" · сверка исхода "+n(q.reconcile)+". Это внутренние действия, не количество клиентов. За 7 дней: "+n(w.email)+" email ID, "+n(w.tg)+" TG ID, "+n(w.replies)+" ответов любого типа.";
+  }else if(d) {
+    metrics=metric(n(d.pipeline?.companies),"Компании в RADAR","Историческая база")+metric(n(sig.fresh_verified),"Проверенные сигналы · 7 дней","По дате события")+metric(n(sig.fresh_direct),"Прямой спрос · 7 дней","Не косвенная потребность")+metric(n(w.email),"Письма с ID · 7 дней","Не доказательство доставки")+metric(n(crm.open_negotiation),"Переговоры в CRM","Требуют сверки с перепиской")+metric(n(crm.won_7d),"Выиграно · 7 дней","По записи о сделке, не оплата");
+    health=line("Windows n8n · сбор техники",c.at,"Статус последней записи: "+n(c.status),old(c.at,70))+line("Отдел продаж",d.sales_run?.at,"Последний проход: "+n(d.sales_run?.status),old(d.sales_run?.at,150)||d.sales_run?.status!=="success")+line("Последняя отправка email",w.last_email,"Подтверждённый ID",old(w.last_email,1440))+line("Последний Telegram",d.tg?.last_at,"Подтверждённый ID",old(d.tg?.last_at,1440));
+    bottleneck=old(c.at,70)?"Сбор Windows устарел. Действующий отдел использует резервную проверку источников; восстановление локального n8n требует доступного ПК. Не запускать второй сборщик.":(sig.fresh_direct===0?"Нет свежего прямого спроса в RADAR. Отдел проверяет текущие записи; старые косвенные сигналы не готовые заявки.":"Есть свежие сигналы для проверки соответствия и наличия.");
+    funnel="Исторические статусы CRM: "+n(crm.qualified)+" квалифицированных, "+n(crm.contact_found)+" с найденным контактом. Старые задачи: "+n(t.open)+" открыто, "+n(t.overdue)+" просрочено. Не возобновлять обращения без нового факта. Telegram за 7 дней: "+n(d.tg?.sent)+".";
+  }
+  const taskList=(s.tasks||[]).filter(x=>x.project_id===p.id&&!["done","cancelled"].includes(x.status)).sort((a,b)=>taskScore(b)-taskScore(a)).slice(0,6);
+  const finance=(s.finance||[]).filter(x=>x.project_id===p.id).slice(0,8);
+  const helpers=ag?["Спрос и целевые компании","Маркетинг, контент и привлечение","Квалификация и переговоры","КП, договор и аванс","Разработка и контроль качества","Сопровождение и повторная выручка"]:["Сигналы покупки и сервиса","Проверка компании и техники","Квалификация: груз, высота, условия","Наличие, поставщик, себестоимость","КП, оплата, поставка","Сервис и повторные продажи"];
+  return head+nav+
+    (err?'<section class="content-card section-block"><p>Ошибка получения данных: '+esc(err)+(d?' · ниже последний сохранённый снимок.':'')+'</p></section>':"")+
+    (d?'<p class="muted">CRM · '+esc(dp(d.as_of))+(busy?' · обновляем…':'')+'</p><section class="metrics-grid">'+metrics+'</section><section class="content-card section-block"><header class="content-card-header"><h3>Главное узкое место</h3></header><p>'+esc(bottleneck)+'</p><p>'+esc(funnel)+'</p></section><section class="content-card section-block"><header class="content-card-header"><h3>Здоровье рабочих процессов</h3></header>'+health+'</section>':empty(busy?"Загружаем фактические данные…":"Нет подтверждённой сводки. Нажмите Обновить."))+
+    '<section class="content-card section-block"><header class="content-card-header"><h3>Рабочий цикл</h3></header><div class="settings-grid">'+helpers.map((x,i)=>'<div class="settings-card"><b>'+String(i+1).padStart(2,"0")+' · '+esc(x)+'</b></div>').join("")+'</div><p>Один диспетчер, шесть специалистов, отдельный проект, свои данные и правила. Производственные расписания уже действуют; панель не запускает новых отправщиков.</p></section>'+
+    (d?'<section class="content-card section-block"><header class="content-card-header"><h3>'+ (ag?"Следующие действия из очереди":"Исторические задачи CRM — требуют актуализации")+'</h3></header>'+((d.next||[]).map(x=>'<article class="settings-card" style="overflow-wrap:anywhere"><b>'+esc(ag?x.kind:x.company_name)+'</b><p>'+esc(ag?x.next_step:x.action+" · "+dp(x.due_at))+'</p>'+(ag&&x.source_url&&/^https?:\/\//i.test(x.source_url)?'<a href="'+safeUrl(x.source_url)+'" target="_blank" rel="noopener noreferrer">Источник ↗</a>':'')+'<small>'+esc(ag?(x.send_allowed?"Штатная проверка перед действием":"Без допуска к отправке"):"Только после сверки актуальности; не звонить автоматически")+'</small></article>').join("")||empty("Записей нет."))+'</section>':"")+
+    '<section class="content-card section-block"><header class="content-card-header"><h3>Внутренние задачи проекта</h3><button class="button button-ghost" data-open-project="'+esc(p.id)+'">Проект →</button></header>'+(taskList.map(x=>taskRow(x)).join("")||empty("Нет открытых задач в этом проекте."))+'</section>'+
+    '<section class="content-card section-block"><header class="content-card-header"><h3>Финансовый журнал проекта</h3></header>'+(finance.map(x=>'<div class="settings-row"><span><b>'+esc(x.category||x.entry_type)+'</b><small>'+esc(x.status)+' · '+esc(x.occurred_on)+'</small></span><b>'+esc(fmtMoney(x.amount,x.currency))+'</b></div>').join("")||empty("Финансовых записей в Штабе нет. Это не означает нулевую выручку."))+'</section>'+arslanOsPanel(p.id);
+}
+
+const renderers = { avelnaro:()=>businessView("avelnaro"), avangard:()=>businessView("avangard"), overview, projects, project: projectView, tasks, inbox, waiting, sales, finance, goals, agents, integrations, activity, reviews, settings };
 
 export function renderView(state) {
   s = state;
