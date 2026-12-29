@@ -3542,3 +3542,22 @@ body.theme-light .desk[data-desk="avangard"] { --desk-ink: #096f67; }
   .desk-stats > div { padding: 9px 10px; }
   .desk-top .desk-button { margin-left: 0; }
 }
+
+/* Weekly review inside the daily business desk. */
+.desk-week { margin-top: 16px; border-block: 1px solid var(--line); padding-bottom: 5px; }
+.desk-week dl { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 5px; margin: 0; }
+.desk-week dl div { background: var(--panel-soft); padding: 10px 12px; border-radius: 9px; display: grid; gap: 4px; }
+.desk-week dt, .desk-week li span { color: var(--muted-strong); font-size: 12px; }
+.desk-week dd { margin: 0; font-size: 19px; font-weight: 700; align-self: end; }
+.desk-week ol { list-style: none; padding: 0; margin: 0; }
+.desk-week li { padding: 10px 0; border-top: 1px solid var(--line); display: grid; grid-template-columns: minmax(0,1fr) minmax(0,2fr); gap: 6px 18px; }
+.desk-week li div { display: grid; align-content: start; gap: 3px; }
+.desk-week li b { color: var(--desk-ink); }
+.desk-week li strong { font-weight: 600; }
+@container (max-width: 720px) {
+  .desk-week dl { grid-template-columns: repeat(3,minmax(0,1fr)); }
+}
+@container (max-width: 465px) {
+  .desk-week dl { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .desk-week li { grid-template-columns: minmax(0,1fr); }
+}

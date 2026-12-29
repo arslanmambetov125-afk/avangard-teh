@@ -16,6 +16,33 @@ function externalLink(raw) {
   } catch { return ""; }
 }
 
+// Historical activity uses a rolling 168-hour window. Open reviews are a separate current snapshot.
+function pipelineMarkup(p) {
+  if (!p || typeof p !== "object" || Array.isArray(p)) return "";
+  const eventTime = x => typeof x === "string" ? time(x) : "нет данных";
+  const label = x => typeof x === "string" && x.trim() ? esc(x) : "—";
+  const week = [
+    ["Новые карточки на проверку", "new_checks"],
+    ["Первые контакты", "first_contacts"],
+    ["Диалоги", "dialogues"],
+    ["Предложения", "proposals"],
+    ["Передачи в работу", "handoffs"]
+  ];
+  const items = Array.isArray(p.items) ? p.items.filter(x => x && typeof x === "object" && !Array.isArray(x)) : [];
+  return `<section class="desk-week" aria-label="Продажи за последние семь суток">
+    <div class="desk-list"><h3>Последние 7 суток</h3><span>Обновлено ${eventTime(p.updated_at)} · Уфа</span></div>
+    <dl>${week.map(([title, field]) => `<div><dt>${title}</dt><dd>${number(p.week?.[field])}</dd></div>`).join("")}</dl>
+    <div class="desk-meta">Число карточек показывает объём проверки. Прочерк означает отсутствие данных.</div>
+    <div class="desk-list"><h3>Сейчас в работе</h3>
+      <span>Открыто <b>${number(p.open)}</b> · На ручном разборе <b>${number(p.manual)}</b></span>
+    </div>
+    ${items.length ? `<ol>${items.map(x => `<li>
+      <div><b>${label(x.stage)}</b><span>${label(x.channel)} · ${eventTime(x.at)}</span></div>
+      <div><strong>${label(x.action)}</strong><span>${label(x.owner)}</span></div>
+    </li>`).join("")}</ol>` : ""}
+  </section>`;
+}
+
 function markup(entry) {
   const d = entry.data;
   const head = `<div class="desk-top"><h3>Сегодня</h3><span>${d ? esc(time(d.as_of)) + " · Уфа" : "Уфа"}</span>
@@ -46,6 +73,7 @@ function markup(entry) {
     <div class="desk-run"><b class="desk-${d.status}">${labels.get(d.status)}</b>
       <span>${esc(d.source)} · ${time(d.last_run)}</span><span>За запуск · проверено ${number(d.scanned)} · добавлено ${number(d.added)}</span></div>
     ${d.alerts.map(x => `<div class="desk-warn">${esc(x)}</div>`).join("")}
+    ${pipelineMarkup(d.pipeline)}
     <div class="desk-list"><h3>На проверку · ${cards.length}</h3>
       <span>Назначение меняет только ответственного за разбор. Сообщения не отправляются.</span></div>
     <div role="status" class="desk-note">${esc(entry.note)}</div>
