@@ -55,6 +55,10 @@ function teamMarkup(t, opened) {
   const valid = n => Number.isSafeInteger(n) && n >= 0;
   const count = n => valid(n) ? number(n) : "—";
   const label = x => esc(plain(x) || "—");
+  const origin = new Map([["scheduled","По расписанию"],["manual","По запросу"],["unknown","Ждёт сверки"]]);
+  const state = new Map([["review","Проверка"],["hold","Отложено"],["duplicate","Уже в базе"],["rejected","Не подходит"],["expired","Истёк срок"]]);
+  const sent = rows(t.outbox).filter(m => /^[0-9a-f]{12,24}$/.test(plain(m.id)));
+  const queue = rows(t.worklist);
   const progress = valid(t.sent) && valid(t.goal) && t.goal > 0;
   const sources = [
     ["По расписанию", t.scheduled], ["По запросу", t.manual],
@@ -79,6 +83,16 @@ function teamMarkup(t, opened) {
         <td><span>Следующий шаг</span>${label(a.next)}</td>
       </tr>`).join("")}</tbody>
     </table>` : '<p class="desk-meta">Результатов по агентам пока нет.</p>'}
+    <div class="desk-materials">
+      ${sent.length ? `<details data-evidence="outbox" ${opened.has("outbox") ? "open" : ""}>
+        <summary><b>Кому написали сегодня</b><span>Последние ${sent.length} · Gmail</span></summary>
+        <div class="team-journal">${sent.map(m => `<div><a target="_blank" rel="noopener noreferrer" href="https://mail.google.com/mail/u/0/#all/${esc(m.id)}">${label(m.company)} ↗</a><span>${time(plain(m.at))} · ${origin.get(m.origin) || "Ждёт сверки"}</span></div>`).join("")}</div>
+      </details>` : ""}
+      ${queue.length ? `<details data-evidence="queue" ${opened.has("queue") ? "open" : ""}>
+        <summary><b>Отбор компаний за неделю</b><span>Последние ${queue.length}</span></summary>
+        <div class="team-journal">${queue.map(r => `<div><b>${label(r.company)}</b><span>${time(plain(r.at))} · ${state.get(r.state) || "Уточнить"}</span><small>${label(r.note)}</small></div>`).join("")}</div>
+      </details>` : ""}
+    </div>
     ${campaigns.length ? `<div class="desk-materials">
       <h4>Маркетинг · ${campaigns.length}</h4>
       ${campaigns.map((c,i) => {
@@ -148,6 +162,12 @@ export function createDesk(sb) {
     });
     host.innerHTML = markup(entry);
     const campaigns = rows(entry.data?.team?.campaigns);
+    host.querySelectorAll("details[data-evidence]").forEach(node => {
+      const key = node.dataset.evidence;
+      node.ontoggle = () => {
+        if (node.isConnected) node.open ? entry.openMaterials.add(key) : entry.openMaterials.delete(key);
+      };
+    });
     host.querySelectorAll("details[data-material]").forEach(node => {
       const key = materialKey(campaigns[node.dataset.material]);
       node.ontoggle = () => {

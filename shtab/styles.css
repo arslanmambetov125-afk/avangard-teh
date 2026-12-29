@@ -3648,3 +3648,7 @@ body.theme-light .desk[data-desk="avangard"] { --desk-ink: #096f67; }
   .desk-materials summary span { grid-row: 2; }
   .desk-materials summary::after { grid-area: 1 / 2 / 3 / 3; }
 }
+.desk-materials .team-journal { max-height: 340px; overflow-y: auto; }
+.team-journal > div { display:flex; flex-wrap:wrap; align-items:baseline; gap:5px 16px; padding-top:10px; border-top:1px solid var(--line); overflow-wrap:anywhere; }
+.team-journal > div > span { font-size:12px; margin-left:auto; }
+.team-journal small { flex:1 0 100%; font-size:13px; line-height:1.55; }
