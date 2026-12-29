@@ -1,3 +1,4 @@
+import { createDesk } from "./desk.js";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.112.4";
 import { esc, fmtDate, relativeTime, toInputDateTime, todayISO, weekStartISO, slugify } from "./lib.js";
 import { renderView, viewMeta, getTopTasks, getBrief } from "./views.js";
@@ -17,6 +18,7 @@ const state = {
   entities: [], refs: [], syncs: [], connections: [], agents: [], agentRuns: [], osRuns: [], osDraft: { agent: '', project: '', task: '' }, osRequestId: null, osSubmitting: false, approvals: [], activities: [], dailyPlans: [], reviews: [],
 };
 
+const desk = createDesk(sb);
 const workspaceId = () => state.workspace?.id;
 const userId = () => state.session?.user?.id;
 const projectName = (id) => state.projects.find((item) => item.id === id)?.name || "Без проекта";
@@ -73,6 +75,7 @@ function render() {
   document.querySelectorAll(".sidebar [data-view]").forEach((button) => button.classList.toggle("active", button.dataset.view === state.view || (state.view === "project" && button.dataset.view === "projects")));
   $("view").innerHTML = renderView(state);
   bindViewEvents();
+  desk.mount(state.session && $("view").querySelector("[data-desk]"));
 }
 
 function setView(view) {
@@ -92,6 +95,7 @@ function setView(view) {
 
 async function loadBusiness(key) {
   if (!['avelnaro','avangard'].includes(key) || !state.session || state.businessLoading[key]) return;
+  desk.refresh(key);
   state.businessLoading[key]=true;
   state.businessErrors[key]=null;
   if (state.view===key) render();
@@ -519,6 +523,7 @@ function openCommands() {
 }
 
 async function logout() {
+  desk.reset();
   state.businessSnapshots={}; state.businessErrors={}; state.businessLoading={};
   await sb.auth.signOut();
   window.location.reload();

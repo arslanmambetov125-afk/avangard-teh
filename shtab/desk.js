@@ -1,0 +1,148 @@
+import { esc } from "./lib.js";
+
+const stamp = new Intl.DateTimeFormat("ru-RU", {
+  timeZone: "Asia/Yekaterinburg", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"
+});
+const time = value => value && Number.isFinite(Date.parse(value)) ? stamp.format(new Date(value)) : "нет данных";
+const amount = new Intl.NumberFormat("ru-RU", {maximumFractionDigits: 2});
+const number = (value, currency = false) => Number.isFinite(value) ? amount.format(value) + (currency ? " ₽" : "") : "—";
+const labels = new Map([["ok","Проверено"],["partial","Частично"],["waiting","Ожидаем запуск"],["failed","Сбой"]]);
+
+function externalLink(raw) {
+  try {
+    const url = new URL(raw);
+    if (!["https:", "http:"].includes(url.protocol) || url.username || url.password) return "";
+    return `<a href="${esc(url.href)}" target="_blank" rel="noopener noreferrer">${esc(url.hostname)} ↗</a>`;
+  } catch { return ""; }
+}
+
+function markup(entry) {
+  const d = entry.data;
+  const head = `<div class="desk-top"><h3>Сегодня</h3><span>${d ? esc(time(d.as_of)) + " · Уфа" : "Уфа"}</span>
+    <button type="button" class="desk-button" data-refresh-desk ${entry.busy ? "disabled" : ""}>${entry.busy ? "Обновляем…" : "Обновить сводку"}</button></div>`;
+  const error = entry.error ? `<p class="desk-warn" role="alert">Сводка недоступна.${d ? " Показаны последние полученные данные." : ""}</p>` : "";
+  if (!d) return head + error + (error ? "" : '<p role="status">Загружаем данные…</p>');
+  const metrics = [["Поступления","cash_rub"],["Затраты","cost_rub"],["Остаток","net_rub"],["Счета","invoices"],
+    ["Предложения","proposals"],["Диалоги","dialogues"],["Письма","email"],["Telegram","tg"]];
+  const cards = d.cards;
+  const renderCard = (card,i) => {
+    const mine = card.owner === "me";
+    const disabled = entry.busy || entry.error ? "disabled" : "";
+    const draft = card.draft ? `<details data-index="${i}" ${entry.expanded.has(card.url) ? "open" : ""}>
+      <summary>Черновик</summary><p>${esc(card.draft)}</p></details>` : "";
+    return `<article class="desk-item">
+      <div class="desk-body"><div class="desk-byline"><b>${mine ? "У меня" : "У команды"}</b> · ${time(card.at)} ${externalLink(card.url)}</div>
+      <h4>${esc(card.title)}</h4><p>${esc(card.detail)}</p><strong>${esc(card.action)}</strong>${draft}</div>
+      <div class="desk-actions" data-index="${i}">
+        <button type="button" class="desk-button" data-owner="${mine ? "team" : "me"}" ${disabled}>${mine ? "Вернуть в работу" : "Разбираю я"}</button>
+        <button type="button" class="desk-button" data-owner="closed" ${disabled}>Скрыть</button>
+      </div></article>`;
+  };
+  return head + error + `
+    <div class="desk-stats">${metrics.map(([label,field]) =>
+      `<div><span>${label}</span><b>${number(d.metrics[field],field.endsWith("_rub"))}</b></div>`
+    ).join("")}</div>
+    <div class="desk-meta">— нет данных · День по Уфе ${esc(d.day)}</div>
+    <div class="desk-run"><b class="desk-${d.status}">${labels.get(d.status)}</b>
+      <span>${esc(d.source)} · ${time(d.last_run)}</span><span>За запуск · проверено ${number(d.scanned)} · добавлено ${number(d.added)}</span></div>
+    ${d.alerts.map(x => `<div class="desk-warn">${esc(x)}</div>`).join("")}
+    <div class="desk-list"><h3>На проверку · ${cards.length}</h3>
+      <span>Назначение меняет только ответственного за разбор. Сообщения не отправляются.</span></div>
+    <div role="status" class="desk-note">${esc(entry.note)}</div>
+    ${cards.map(renderCard).join("") || '<p>Нет карточек для проверки.</p>'}`;
+}
+
+// Use the existing authenticated client. Keep review state per project and only in memory.
+export function createDesk(sb) {
+  const cache = new Map();
+  let host, active, timer;
+  function paint(entry) {
+    if (!host?.isConnected || active !== entry) return;
+    host.innerHTML = markup(entry);
+    host.querySelector("[data-refresh-desk]").onclick = () => refresh(entry.key);
+    host.querySelectorAll("details[data-index]").forEach(node => {
+      const url = entry.data.cards[node.dataset.index].url;
+      node.ontoggle = () => {
+        if (node.isConnected) node.open ? entry.expanded.add(url) : entry.expanded.delete(url);
+      };
+    });
+    host.querySelectorAll("[data-owner]").forEach(button => {
+      const card = entry.data.cards[button.parentElement.dataset.index];
+      button.onclick = () => assign(entry, card, button.dataset.owner);
+    });
+  }
+
+  async function rpc(name, params) {
+    const request = sb.rpc(name, params);
+    const result = await (typeof request.abortSignal === "function" && typeof AbortSignal.timeout === "function"
+      ? request.abortSignal(AbortSignal.timeout(20000)) : request);
+    if (result.error) throw new Error("RPC failed");
+    return result.data;
+  }
+
+  async function refresh(key) {
+    const entry = cache.get(key);
+    if (!entry || entry !== active || entry.busy || document.hidden) return;
+    entry.busy = true;
+    paint(entry);
+    try {
+      const d = await rpc("shtab_desk_v1", {p_business:key});
+      if (d?.business !== key || !labels.has(d.status) || !d.metrics || !Array.isArray(d.alerts) || !Array.isArray(d.cards)) throw new Error();
+      const cards = d.cards.filter(c => typeof c?.url === "string" && c.url && ["me","team"].includes(c.owner));
+      entry.data = {...d, cards};
+      entry.error = false;
+      entry.expanded = new Set(cards.filter(c => entry.expanded.has(c.url)).map(c => c.url));
+    } catch { entry.error = true; }
+    finally { entry.busy = false; paint(entry); }
+  }
+
+  async function assign(entry, card, owner) {
+    if (entry !== active || entry.busy || entry.error || !entry.data.cards.includes(card)) return;
+    if (!["closed","team","me"].includes(owner) || owner === card.owner) return;
+    if (owner === "closed" && !window.confirm("Скрыть карточку из очереди проверки?")) return;
+    entry.busy = true;
+    entry.note = "Сохраняем…";
+    paint(entry);
+    try {
+      const d = await rpc("shtab_desk_assign_v1", {
+        p_business:entry.key, p_url:card.url, p_expected:card.owner, p_owner:owner
+      });
+      if (d?.ok !== true) throw new Error();
+      entry.note = owner === "closed" ? "Карточка скрыта." : "Ответственный изменён.";
+      if (owner === "closed") entry.data.cards = entry.data.cards.filter(c => c !== card);
+      else card.owner = owner;
+    } catch {
+      entry.note = "Изменение не подтверждено. Сверьте карточку после обновления.";
+      entry.error = true;
+    } finally {
+      entry.busy = false;
+      if (active === entry) {
+        paint(entry);
+        refresh(entry.key);
+      }
+    }
+  }
+
+  const onVisible = () => { if (!document.hidden && active) refresh(active.key); };
+  function mount(node) {
+    const key = node?.dataset.desk;
+    host = node;
+    if (!["avelnaro","avangard"].includes(key)) {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+      active = null;
+      return;
+    }
+    if (!cache.has(key)) cache.set(key, {key, expanded:new Set(), note:""});
+    const changed = active !== cache.get(key);
+    active = cache.get(key);
+    paint(active);
+    if (changed) {
+      clearInterval(timer);
+      timer = setInterval(onVisible, 60000);
+      document.addEventListener("visibilitychange", onVisible);
+      refresh(key);
+    }
+  }
+  return {mount, refresh, reset() { mount(null); cache.clear(); }};
+}
