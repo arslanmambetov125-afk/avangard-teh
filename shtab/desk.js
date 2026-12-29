@@ -26,12 +26,13 @@ function pipelineMarkup(p) {
     ["Первые контакты", "first_contacts"],
     ["Диалоги", "dialogues"],
     ["Предложения", "proposals"],
-    ["Передачи в работу", "handoffs"]
+    ...(p.week?.web_threads !== undefined ? [["Обращения с сайта", "web_threads"]] : []),
+    ["Готовы к оплате с сайта", "handoffs"]
   ];
   const items = Array.isArray(p.items) ? p.items.filter(x => x && typeof x === "object" && !Array.isArray(x)) : [];
   return `<section class="desk-week" aria-label="Продажи за последние семь суток">
     <div class="desk-list"><h3>Последние 7 суток</h3><span>Обновлено ${eventTime(p.updated_at)} · Уфа</span></div>
-    <dl>${week.map(([title, field]) => `<div><dt>${title}</dt><dd>${number(p.week?.[field])}</dd></div>`).join("")}</dl>
+    <dl class="desk-week-${week.length}">${week.map(([title, field]) => `<div><dt>${title}</dt><dd>${number(p.week?.[field])}</dd></div>`).join("")}</dl>
     <div class="desk-meta">Число карточек показывает объём проверки. Прочерк означает отсутствие данных.</div>
     <div class="desk-list"><h3>Сейчас в работе</h3>
       <span>Открыто <b>${number(p.open)}</b> · На ручном разборе <b>${number(p.manual)}</b></span>
@@ -65,6 +66,10 @@ function markup(entry) {
         <button type="button" class="desk-button" data-owner="closed" ${disabled}>Скрыть</button>
       </div></article>`;
   };
+  const limit = 10;
+  const more = cards.length - limit;
+  const noun = more > 0 ? ({one:"карточка", few:"карточки", many:"карточек"})[new Intl.PluralRules("ru").select(more)] : "";
+  const queue = cards.map(renderCard); // Preserve absolute indexes for drafts and owner actions.
   return head + error + `
     <div class="desk-stats">${metrics.map(([label,field]) =>
       `<div><span>${label}</span><b>${number(d.metrics[field],field.endsWith("_rub"))}</b></div>`
@@ -77,7 +82,9 @@ function markup(entry) {
     <div class="desk-list"><h3>На проверку · ${cards.length}</h3>
       <span>Назначение меняет только ответственного за разбор. Сообщения не отправляются.</span></div>
     <div role="status" class="desk-note">${esc(entry.note)}</div>
-    ${cards.map(renderCard).join("") || '<p>Нет карточек для проверки.</p>'}`;
+    ${queue.slice(0, limit).join("") || '<p>Нет карточек для проверки.</p>'}
+    ${more > 0 ? `<details class="desk-more" data-more="${entry.key}" ${entry.showMore ? "open" : ""}>
+      <summary>Ещё ${more} ${noun}</summary>${queue.slice(limit).join("")}</details>` : ""}`;
 }
 
 // Use the existing authenticated client. Keep review state per project and only in memory.
@@ -86,7 +93,13 @@ export function createDesk(sb) {
   let host, active, timer;
   function paint(entry) {
     if (!host?.isConnected || active !== entry) return;
+    host.querySelectorAll("details[data-more]").forEach(node => {
+      if (node.dataset.more === entry.key) entry.showMore = node.open;
+    });
     host.innerHTML = markup(entry);
+    host.querySelectorAll("details[data-more]").forEach(node => {
+      node.ontoggle = () => { if (node.isConnected) entry.showMore = node.open; };
+    });
     host.querySelector("[data-refresh-desk]").onclick = () => refresh(entry.key);
     host.querySelectorAll("details[data-index]").forEach(node => {
       const url = entry.data.cards[node.dataset.index].url;

@@ -3561,3 +3561,16 @@ body.theme-light .desk[data-desk="avangard"] { --desk-ink: #096f67; }
   .desk-week dl { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .desk-week li { grid-template-columns: minmax(0,1fr); }
 }
+
+.desk-more { margin-top: 8px; }
+.desk-more > summary {
+  cursor: pointer;
+  padding: 13px 15px;
+  background: var(--accent-soft);
+  border-radius: 10px;
+  font-weight: 700;
+}
+.desk-more[open] > summary { margin-bottom: 8px; }
+@container (min-width: 721px) {
+  .desk-week .desk-week-6 { grid-template-columns: repeat(6,minmax(0,1fr)); }
+}
