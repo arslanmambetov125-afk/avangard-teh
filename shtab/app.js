@@ -13,6 +13,7 @@ const state = {
   taskProject: "all", activitySource: "all", selectedProjectId: null, projectTab: "overview", lastLoadedAt: null,
   refreshTimer: null, confirmHandler: null, workspace: null, profile: null, preferences: null, notifications: null,
   projects: [], dashboard: [], tasks: [], inbox: [], waiting: [], goals: [], keyResults: [], finance: [], budgets: [],
+  businessSnapshots: {}, businessErrors: {}, businessLoading: {},
   entities: [], refs: [], syncs: [], connections: [], agents: [], agentRuns: [], osRuns: [], osDraft: { agent: '', project: '', task: '' }, osRequestId: null, osSubmitting: false, approvals: [], activities: [], dailyPlans: [], reviews: [],
 };
 
@@ -75,12 +76,31 @@ function render() {
 }
 
 function setView(view) {
+  const business = ['avelnaro','avangard'].includes(view);
+  if (business && state.view !== view && !state.osSubmitting) {
+    const p = state.projects.find(p => p.slug === view);
+    if (p && state.osDraft.project !== p.id) { state.osDraft = {agent:'',project:p.id,task:''}; state.osRequestId=null; }
+  }
   state.view = view;
   state.error = null;
   document.body.classList.remove("sidebar-open");
   render();
   $("view").focus({ preventScroll: true });
   window.scrollTo({ top: 0, behavior: "smooth" });
+  if (business) loadBusiness(view);
+}
+
+async function loadBusiness(key) {
+  if (!['avelnaro','avangard'].includes(key) || !state.session || state.businessLoading[key]) return;
+  state.businessLoading[key]=true;
+  state.businessErrors[key]=null;
+  if (state.view===key) render();
+  try {
+    const {data,error}=await sb.rpc('shtab_business_snapshot_v1',{p_business:key});
+    if (error || !data || data.business!==key) throw new Error(error?.message || 'Нет подтверждённых данных');
+    state.businessSnapshots[key]=data;
+  } catch(e) { state.businessErrors[key]=e.message; }
+  finally { state.businessLoading[key]=false; if(state.view===key) render(); }
 }
 
 async function loadData({ silent = false } = {}) {
@@ -144,6 +164,7 @@ async function loadData({ silent = false } = {}) {
   applyPreferences();
   updateSystemState();
   render();
+  if (["avelnaro","avangard"].includes(state.view)) await loadBusiness(state.view);
 }
 
 async function logActivity(eventType, title, description = "", extra = {}) {
@@ -382,6 +403,7 @@ async function handleAction(button) {
   const action = button.dataset.action;
   const id = button.dataset.id;
   if (action === "refresh") return loadData();
+  if (action === "refresh-business") return loadBusiness(state.view);
   if (action === "logout") return logout();
   if (action === "export") return exportData();
   if (action === "save-daily") return saveDailyPlan();
@@ -419,6 +441,8 @@ async function handleAction(button) {
 async function enqueueArslanOs(form) {
   if (state.osSubmitting) return;
   const data = new FormData(form);
+  const fixedProject = ["avelnaro","avangard"].includes(state.view) ? state.projects.find(p=>p.slug===state.view)?.id : null;
+  if (["avelnaro","avangard"].includes(state.view) && (!fixedProject || String(data.get("project"))!==fixedProject)) return showToast("Проект не подтверждён","Обновите страницу.","error");
   const draft = {agent: String(data.get("agent") || ""), project: String(data.get("project") || ""), task: String(data.get("task") || "").trim()};
   if (!draft.agent || draft.task.length < 3 || draft.task.length > 4000) return showToast("Укажите роль и конкретную задачу", "От 3 до 4000 символов.", "error");
   if (JSON.stringify(draft) !== JSON.stringify(state.osDraft) || !state.osRequestId) state.osRequestId = crypto.randomUUID();
@@ -495,6 +519,7 @@ function openCommands() {
 }
 
 async function logout() {
+  state.businessSnapshots={}; state.businessErrors={}; state.businessLoading={};
   await sb.auth.signOut();
   window.location.reload();
 }
