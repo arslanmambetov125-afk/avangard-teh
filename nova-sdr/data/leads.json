@@ -1,18 +1,33 @@
 {
-  "generated_at": "2026-12-30T15:19:33.013963+00:00",
+  "generated_at": "2026-12-30T21:29:42.523110+00:00",
   "sources": {
     "ЕИС": {
       "ok": false,
       "error": "<urlopen error timed out>"
     },
     "Google News": {
-      "ok": false,
-      "error": "HTTP Error 429: Too Many Requests"
+      "ok": true,
+      "found": 1
     },
     "ЭТП ГПБ": {
       "ok": false,
       "error": "<urlopen error timed out>"
     }
   },
-  "leads": []
+  "leads": [
+    {
+      "source": "google_news",
+      "url": "https://news.google.com/rss/articles/CBMisAFBVV95cUxQOG85YUhyVkpTeUdjaDhTWV83MVdya00tZEhZbGlqaGZxdl9nZUdvY2RzN2lIc0JzeTJpaVJ2ZVJvZFY0bWZUcXpFcV9kYVU2MktrZHFKX2MtQ000VUpxb1h5WDA0TDFTT3R6VnpmSlBsZnpIVmxIcEI1WDhtbXE3WlZEQ1huWTlZdHlTbTNFaW0ySmRyZ09XNUtoN1V1MEZxbUJKQllvMWgta1ptV2doaw?oc=5",
+      "title": "«Сантэнс»: итоги 2026 года, расширение складов и фармлогистики - Logistics.ru",
+      "published": "2026-12-30T06:41:58+00:00",
+      "region": "Россия",
+      "summary": "«Сантэнс»: итоги 2026 года, расширение складов и фармлогистики Logistics.ru",
+      "score": 78,
+      "status": "HIGH",
+      "type": "PREDICTIVE",
+      "product": "",
+      "why": "свежее событие по складскому/логистическому объекту · объект ещё в стадии строительства/развития · ≤ 14 дней",
+      "age_days": 0.6
+    }
+  ]
 }
